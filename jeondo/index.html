@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>전도공부 백과사전</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --paper:#FAF7F0; --card:#FFFDF8; --ink:#1E2620; --sub:#6E7468; --line:#E7E0CF;
+    --green:#1B4332; --green2:#2D6A4F; --green-soft:#E7EFE7;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#12150F; --card:#1B1F18; --ink:#F0EBDD; --sub:#A9AE9F; --line:#333A2D;
+           --green:#8FD3AE; --green2:#6FB994; --green-soft:#22301F; }
+  }
+  html, body { margin:0; height:100%; background:var(--paper); color:var(--ink); }
+  html{ color-scheme: light dark }
+  body{
+    font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    font-size:15px; line-height:1.65; -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent; overflow:hidden;
+  }
+  /* 텔레그램 전체 화면에서 위아래 단추·휴대폰 안전영역과 겹치지 않게 */
+  .frame{ position:fixed; inset:0; box-sizing:border-box; padding:var(--top,0px) 0 var(--bottom,0px); }
+  iframe{ display:block; width:100%; height:100%; border:0; background:var(--paper); }
+
+  .wait{
+    position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:12px; padding:24px; text-align:center;
+  }
+  .mark{
+    width:56px; height:56px; margin-bottom:2px; border-radius:16px; background:var(--green);
+    display:grid; place-items:center; font-size:26px; color:#F7F3E6;
+  }
+  .eyebrow{ margin:0; font-size:11px; letter-spacing:.16em; color:var(--sub) }
+  h1{ margin:4px 0 0; font-family:Hahmlet,"Nanum Myeongjo",serif; font-size:21px; letter-spacing:-.3px; line-height:1.35 }
+  .lead{ margin:12px 0 0; font-size:13.5px; color:var(--sub); min-height:22px }
+  .spin{
+    width:26px; height:26px; margin:6px auto 0; border-radius:50%;
+    border:2.5px solid var(--line); border-top-color:var(--green2);
+    animation:sp .8s linear infinite;
+  }
+  @keyframes sp{ to{ transform:rotate(360deg) } }
+
+  .box{
+    margin:16px 0 0; padding:14px; border-radius:12px; text-align:left; max-width:380px;
+    background:var(--card); border:1px solid var(--line); font-size:13px; color:var(--ink);
+  }
+  .box b{ display:block; font-size:14px; margin-bottom:6px }
+  .box .hint{ display:block; margin-top:8px; font-size:12px; color:var(--sub); line-height:1.6 }
+  .box a{ color:var(--green2) }
+  [hidden]{ display:none !important }
+</style>
+</head>
+<body>
+<div class="frame">
+  <iframe id="app" title="전도공부 백과사전" allow="clipboard-write" hidden></iframe>
+</div>
+
+<main class="wait" id="wait">
+  <div class="mark">🌱</div>
+  <p class="eyebrow">북부 전도서재</p>
+  <h1>전도공부 백과사전</h1>
+  <p class="lead" id="lead">여는 중입니다…</p>
+  <div class="spin" id="spin" aria-hidden="true"></div>
+  <div class="box" id="box" hidden></div>
+</main>
+
+<script>
+(function () {
+  /* ▼ 전도를 북돋음 앱스 스크립트 웹 앱 주소(…/exec) ▼ */
+  var APP_URL = "https://script.google.com/macros/s/AKfycbwbwHTu5_zWeO8BGQHXzWBy6tvFNlMEO-QDfOgYrWwGSdp6n1KYJ2zg1lzz8q3bMMeiDg/exec";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var frame = $('app');
+
+  /* 위아래 안전 여백 (전체 화면에서 텔레그램 단추·휴대폰 상단바와 안 겹치게) */
+  function fitSafeArea() {
+    if (!tg) return;
+    var s = tg.safeAreaInset || {}, c = tg.contentSafeAreaInset || {};
+    document.body.style.setProperty('--top', ((s.top || 0) + (c.top || 0)) + 'px');
+    document.body.style.setProperty('--bottom', ((s.bottom || 0) + (c.bottom || 0)) + 'px');
+  }
+
+  function outside() {
+    $('spin').hidden = true;
+    $('lead').textContent = '텔레그램 안에서 열어 주세요.';
+    var box = $('box');
+    box.innerHTML = '<b>텔레그램 밖에서는 열리지 않습니다</b>'
+      + '이 백과사전은 승인된 사람만 볼 수 있어 텔레그램 봇 안에서만 열립니다.'
+      + '<span class="hint">텔레그램에서 <a href="https://t.me/jeondo_buk_bot">@jeondo_buk_bot</a> 을 열고 '
+      + '미니앱(메뉴) 단추를 눌러 주세요.</span>';
+    box.hidden = false;
+  }
+
+  var initData = '';
+  if (tg) {
+    try { tg.ready(); } catch (e) {}
+    try { tg.expand(); } catch (e) {}
+    var dark = tg.colorScheme === 'dark';
+    try { document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light'); } catch (e) {}
+    try { tg.setHeaderColor(dark ? '#12150F' : '#FAF7F0'); } catch (e) {}
+    try { tg.setBackgroundColor(dark ? '#12150F' : '#FAF7F0'); } catch (e) {}
+    try { tg.setBottomBarColor && tg.setBottomBarColor(dark ? '#12150F' : '#FAF7F0'); } catch (e) {}
+    try {
+      if (tg.isVersionAtLeast && tg.isVersionAtLeast('7.7')) tg.disableVerticalSwipes(); /* 위아래로 쓸어도 안 닫히게 */
+    } catch (e) {}
+    try {
+      ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged'].forEach(function (ev) { tg.onEvent(ev, fitSafeArea); });
+    } catch (e) {}
+    fitSafeArea();
+    initData = tg.initData || '';
+  }
+
+  if (!initData) { outside(); return; }
+
+  /* 텔레그램이 보증한 사용자 정보를 앱으로 넘긴다 (앱 서버가 봇 토큰으로 진짜인지 확인)
+     앱스 스크립트는 화면을 속 iframe 에 그려서 location.hash 가 안 보이므로, 주소(query)로 넘긴다 */
+  var src = APP_URL + (APP_URL.indexOf('?') < 0 ? '?' : '&') + 'tg=' + encodeURIComponent(initData);
+
+  var shown = false;
+  frame.addEventListener('load', function () {
+    if (shown) return;
+    shown = true;
+    setTimeout(function () { $('wait').hidden = true; frame.hidden = false; }, 120);
+  });
+  frame.src = src;
+
+  setTimeout(function () {
+    if (shown) return;
+    $('lead').textContent = '불러오는 데 시간이 조금 걸리고 있어요…';
+  }, 12000);
+})();
+</script>
+</body>
+</html>
